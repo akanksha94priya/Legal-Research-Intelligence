@@ -1,9 +1,8 @@
-import os, re, io, json
-import time
+import os, re, io, json, time
+import urllib.request
+import urllib.error
 from datetime import datetime, timezone
 import streamlit as st
-from google import genai
-from google.genai import types
 from docx import Document
 from docx.shared import Inches, Pt
 from reportlab.lib.pagesizes import A4
@@ -124,70 +123,98 @@ with st.container():
         scope=st.selectbox("Precedent coverage",["Selected jurisdiction + Supreme Court of India judgments","Only judgments of selected court","Selected court + relevant judgments from other High Courts","All relevant Indian judicial precedents"])
         recency=st.selectbox("Prioritise recent judgments",["Any date","Last 1 year","Last 3 years","Last 5 years"])
     run=st.button("⚖  RESEARCH THIS LEGAL PROPOSITION",type="primary",use_container_width=True,disabled=len(proposition.strip())<12 or (jurisdiction.startswith("Other") and not manual.strip()))
-    st.markdown('<div class="note">Your proposition is sent to Gemini. This version does not retrieve or verify legal sources. Do not submit confidential client information.</div></div>',unsafe_allow_html=True)
+    st.markdown('<div class="note">Your proposition is sent to OpenRouter using its free-model router. This version uses OpenRouter free-model routing and does not retrieve or verify legal sources. Do not submit confidential client information.</div></div>',unsafe_allow_html=True)
 
 if run:
-    api_key=st.secrets.get("GEMINI_API_KEY",os.getenv("GEMINI_API_KEY",""))
-    model=st.secrets.get("GEMINI_MODEL",os.getenv("GEMINI_MODEL","gemini-3.5-flash-lite"))
+    api_key = st.secrets.get("OPENROUTER_API_KEY", os.getenv("OPENROUTER_API_KEY", ""))
     if not api_key:
-        st.error("Research engine is not configured. Add GEMINI_API_KEY in Streamlit Secrets. No research has been generated.")
+        st.error("Research engine is not configured. Add OPENROUTER_API_KEY in Streamlit Secrets. No research has been generated.")
     else:
-        effective_jurisdiction=manual.strip() if jurisdiction.startswith("Other") else jurisdiction
-        prompt=PROMPT_TEMPLATE.format(date=datetime.now().strftime('%Y-%m-%d'),proposition=proposition,jurisdiction=effective_jurisdiction,scope=scope,recency=recency)
+        effective_jurisdiction = manual.strip() if jurisdiction.startswith("Other") else jurisdiction
+        prompt = PROMPT_TEMPLATE.format(
+            date=datetime.now().strftime("%Y-%m-%d"),
+            proposition=proposition,
+            jurisdiction=effective_jurisdiction,
+            scope=scope,
+            recency=recency
+        )
         try:
-            with st.status("Research engine is working",expanded=True) as status:
-                st.write("Identifying legal issues and preparing a preliminary analysis…")
-                client=genai.Client(api_key=api_key)
-                st.write("Generating analysis. Live web search and independent citation verification are not enabled…")
-                # Optional comma-separated fallback model IDs can be set in Streamlit Secrets:
-                # GEMINI_FALLBACK_MODELS = "model-id-1,model-id-2"
-                configured_fallbacks = st.secrets.get("GEMINI_FALLBACK_MODELS", os.getenv("GEMINI_FALLBACK_MODELS", ""))
-                candidate_models = [model] + [m.strip() for m in configured_fallbacks.split(",") if m.strip() and m.strip() != model]
-                response = None
+            with st.status("Research engine is working", expanded=True) as status:
+                st.write("Preparing preliminary legal analysis…")
+                st.write("Sending request to OpenRouter's free-model router. No live legal-source retrieval is enabled…")
+
+                payload = {
+                    "model": "openrouter/free",
+                    "messages": [
+                        {"role": "system", "content": SYSTEM},
+                        {"role": "user", "content": prompt}
+                    ],
+                    "temperature": 0,
+                    "max_tokens": 8000
+                }
+                request = urllib.request.Request(
+                    "https://openrouter.ai/api/v1/chat/completions",
+                    data=json.dumps(payload).encode("utf-8"),
+                    headers={
+                        "Authorization": f"Bearer {api_key}",
+                        "Content-Type": "application/json",
+                        "HTTP-Referer": "https://legal-research-intelligence.streamlit.app",
+                        "X-Title": "Legal Research Intelligence"
+                    },
+                    method="POST"
+                )
+
+                response_data = None
                 last_error = None
-                used_model = None
-                for candidate_model in candidate_models:
-                    for attempt in range(3):
-                        try:
-                            response = client.models.generate_content(
-                                model=candidate_model,
-                                contents=prompt,
-                                config=types.GenerateContentConfig(system_instruction=SYSTEM, temperature=0)
-                            )
-                            used_model = candidate_model
-                            break
-                        except Exception as exc:
-                            last_error = exc
-                            error_text = str(exc).upper()
-                            # Quota/auth/model errors are not solved by rapid retries or blind model switching.
-                            if "429" in error_text or "RESOURCE_EXHAUSTED" in error_text:
-                                raise RuntimeError("Gemini quota/rate limit (429). Check the selected model's project quota and billing. No fallback retries were made for this quota error.") from exc
-                            if "401" in error_text or "403" in error_text or "UNAUTHENTICATED" in error_text or "PERMISSION_DENIED" in error_text:
-                                raise
-                            if "404" in error_text or "NOT_FOUND" in error_text:
-                                # A missing model ID is not a temporary overload; move to the next configured model.
-                                break
-                            if "503" in error_text or "UNAVAILABLE" in error_text or "502" in error_text or "500" in error_text:
-                                if attempt < 2:
-                                    time.sleep(2 ** attempt)
-                                    continue
-                                break
-                            raise
-                    if response is not None:
+                for attempt in range(3):
+                    try:
+                        with urllib.request.urlopen(request, timeout=180) as api_response:
+                            response_data = json.loads(api_response.read().decode("utf-8"))
                         break
-                if response is None:
-                    raise RuntimeError(f"All configured Gemini model attempts failed. Last error: {last_error}")
-                answer=response.text or ""
-                chunks=[]
-                status.update(label=f"Preliminary analysis generated ({used_model})",state="complete",expanded=False)
-            st.session_state["lri_answer"]=answer
-            st.session_state["lri_sources"]=chunks
-            st.session_state["lri_model"]=used_model
-            st.session_state["lri_proposition"]=proposition
-            st.session_state["lri_jurisdiction"]=effective_jurisdiction
-            st.session_state["lri_research_date"]=datetime.now().strftime('%d %B %Y')
+                    except urllib.error.HTTPError as exc:
+                        error_body = exc.read().decode("utf-8", errors="replace")
+                        last_error = f"HTTP {exc.code}: {error_body[:1200]}"
+                        if exc.code == 429:
+                            raise RuntimeError("OpenRouter free-model rate limit reached. Free requests are limited; wait for the limit to reset and try again. No paid model will be used.") from exc
+                        if exc.code in (401, 403):
+                            raise RuntimeError("OpenRouter authentication or permission failed. Check that OPENROUTER_API_KEY is correctly saved in Streamlit Secrets.") from exc
+                        if exc.code in (400, 404):
+                            raise RuntimeError(f"OpenRouter rejected the request or free router: {last_error}") from exc
+                        if exc.code in (500, 502, 503, 504) and attempt < 2:
+                            time.sleep(2 ** attempt)
+                            continue
+                        raise RuntimeError(f"OpenRouter request failed: {last_error}") from exc
+                    except (urllib.error.URLError, TimeoutError) as exc:
+                        last_error = str(exc)
+                        if attempt < 2:
+                            time.sleep(2 ** attempt)
+                            continue
+                        raise RuntimeError(f"Could not reach OpenRouter after retries: {last_error}") from exc
+
+                if response_data is None:
+                    raise RuntimeError(f"OpenRouter did not return a response. Last error: {last_error}")
+
+                choices = response_data.get("choices") or []
+                if not choices:
+                    raise RuntimeError(f"OpenRouter returned no answer: {json.dumps(response_data)[:1200]}")
+                answer = choices[0].get("message", {}).get("content", "")
+                if isinstance(answer, list):
+                    answer = "\\n".join(part.get("text", "") for part in answer if isinstance(part, dict))
+                if not answer or not str(answer).strip():
+                    raise RuntimeError("The selected free model returned an empty response. Please try again later.")
+
+                used_model = response_data.get("model", "openrouter/free")
+                chunks = []
+                status.update(label=f"Preliminary analysis generated ({used_model})", state="complete", expanded=False)
+
+            st.session_state["lri_answer"] = str(answer)
+            st.session_state["lri_sources"] = chunks
+            st.session_state["lri_model"] = used_model
+            st.session_state["lri_proposition"] = proposition
+            st.session_state["lri_jurisdiction"] = effective_jurisdiction
+            st.session_state["lri_research_date"] = datetime.now().strftime("%d %B %Y")
         except Exception as exc:
-            st.error("Live legal research failed at the provider or source-retrieval stage. No simulated research has been substituted.")
+            st.error("Preliminary AI analysis could not be generated. No simulated research or fabricated sources have been substituted.")
             st.code(str(exc))
 
 if "lri_answer" in st.session_state:
@@ -212,6 +239,6 @@ if "lri_answer" in st.session_state:
             st.rerun()
 
 with st.expander("Legal research and accuracy limitations"):
-    st.write("This tool is a research aid, not legal advice. Live web search and legal database retrieval are not enabled in this version. The model may produce inaccurate or outdated case references and statutory information. No authority is independently verified by this app. Case citations, paragraph references, statutory amendments, limitation periods, precedential status and subsequent treatment require independent verification. Do not use unverified authorities in pleadings or advice.")
+    st.write("This tool is a research aid, not legal advice. Live web search and legal database retrieval are not enabled in this version. The selected free model may produce inaccurate or outdated case references and statutory information. No authority is independently verified by this app. Case citations, paragraph references, statutory amendments, limitation periods, precedential status and subsequent treatment require independent verification. Do not use unverified authorities in pleadings or advice.")
 
 st.markdown("<footer><b>LEGAL RESEARCH INTELLIGENCE</b><br>Preliminary AI research support, not legal advice. Independently verify every authority against primary sources before relying on it in proceedings.</footer>",unsafe_allow_html=True)
