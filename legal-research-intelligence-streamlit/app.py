@@ -122,100 +122,105 @@ with st.container():
     with st.expander("Research preferences (optional)"):
         scope=st.selectbox("Precedent coverage",["Selected jurisdiction + Supreme Court of India judgments","Only judgments of selected court","Selected court + relevant judgments from other High Courts","All relevant Indian judicial precedents"])
         recency=st.selectbox("Prioritise recent judgments",["Any date","Last 1 year","Last 3 years","Last 5 years"])
-    run=st.button("⚖  RESEARCH THIS LEGAL PROPOSITION",type="primary",use_container_width=True,disabled=len(proposition.strip())<12 or (jurisdiction.startswith("Other") and not manual.strip()))
+    run=st.button("⚖  RESEARCH THIS LEGAL PROPOSITION",type="primary",use_container_width=True)
     st.markdown('<div class="note">Your proposition is sent to OpenRouter using its free-model router. This version uses OpenRouter free-model routing and does not retrieve or verify legal sources. Do not submit confidential client information.</div></div>',unsafe_allow_html=True)
 
 if run:
-    api_key = st.secrets.get("OPENROUTER_API_KEY", os.getenv("OPENROUTER_API_KEY", ""))
-    if not api_key:
-        st.error("Research engine is not configured. Add OPENROUTER_API_KEY in Streamlit Secrets. No research has been generated.")
+    if len(proposition.strip()) < 12:
+        st.error("Please enter a legal question of at least 12 characters before generating the memorandum.")
+    elif jurisdiction.startswith("Other") and not manual.strip():
+        st.error("Please enter the jurisdiction in the 'Other jurisdiction' field.")
     else:
-        effective_jurisdiction = manual.strip() if jurisdiction.startswith("Other") else jurisdiction
-        prompt = PROMPT_TEMPLATE.format(
-            date=datetime.now().strftime("%Y-%m-%d"),
-            proposition=proposition,
-            jurisdiction=effective_jurisdiction,
-            scope=scope,
-            recency=recency
-        )
-        try:
-            with st.status("Research engine is working", expanded=True) as status:
-                st.write("Preparing preliminary legal analysis…")
-                st.write("Sending request to OpenRouter's free-model router. No live legal-source retrieval is enabled…")
+        api_key = st.secrets.get("OPENROUTER_API_KEY", os.getenv("OPENROUTER_API_KEY", ""))
+        if not api_key:
+            st.error("Research engine is not configured. Add OPENROUTER_API_KEY in Streamlit Secrets. No research has been generated.")
+        else:
+            effective_jurisdiction = manual.strip() if jurisdiction.startswith("Other") else jurisdiction
+            prompt = PROMPT_TEMPLATE.format(
+                date=datetime.now().strftime("%Y-%m-%d"),
+                proposition=proposition,
+                jurisdiction=effective_jurisdiction,
+                scope=scope,
+                recency=recency
+            )
+            try:
+                with st.status("Research engine is working", expanded=True) as status:
+                    st.write("Preparing preliminary legal analysis…")
+                    st.write("Sending request to OpenRouter's free-model router. No live legal-source retrieval is enabled…")
 
-                payload = {
-                    "model": "openrouter/free",
-                    "messages": [
-                        {"role": "system", "content": SYSTEM},
-                        {"role": "user", "content": prompt}
-                    ],
-                    "temperature": 0,
-                    "max_tokens": 8000
-                }
-                request = urllib.request.Request(
-                    "https://openrouter.ai/api/v1/chat/completions",
-                    data=json.dumps(payload).encode("utf-8"),
-                    headers={
-                        "Authorization": f"Bearer {api_key}",
-                        "Content-Type": "application/json",
-                        "HTTP-Referer": "https://legal-research-intelligence.streamlit.app",
-                        "X-Title": "Legal Research Intelligence"
-                    },
-                    method="POST"
-                )
+                    payload = {
+                        "model": "openrouter/free",
+                        "messages": [
+                            {"role": "system", "content": SYSTEM},
+                            {"role": "user", "content": prompt}
+                        ],
+                        "temperature": 0,
+                        "max_tokens": 8000
+                    }
+                    request = urllib.request.Request(
+                        "https://openrouter.ai/api/v1/chat/completions",
+                        data=json.dumps(payload).encode("utf-8"),
+                        headers={
+                            "Authorization": f"Bearer {api_key}",
+                            "Content-Type": "application/json",
+                            "HTTP-Referer": "https://legal-research-intelligence.streamlit.app",
+                            "X-Title": "Legal Research Intelligence"
+                        },
+                        method="POST"
+                    )
 
-                response_data = None
-                last_error = None
-                for attempt in range(3):
-                    try:
-                        with urllib.request.urlopen(request, timeout=180) as api_response:
-                            response_data = json.loads(api_response.read().decode("utf-8"))
-                        break
-                    except urllib.error.HTTPError as exc:
-                        error_body = exc.read().decode("utf-8", errors="replace")
-                        last_error = f"HTTP {exc.code}: {error_body[:1200]}"
-                        if exc.code == 429:
-                            raise RuntimeError("OpenRouter free-model rate limit reached. Free requests are limited; wait for the limit to reset and try again. No paid model will be used.") from exc
-                        if exc.code in (401, 403):
-                            raise RuntimeError("OpenRouter authentication or permission failed. Check that OPENROUTER_API_KEY is correctly saved in Streamlit Secrets.") from exc
-                        if exc.code in (400, 404):
-                            raise RuntimeError(f"OpenRouter rejected the request or free router: {last_error}") from exc
-                        if exc.code in (500, 502, 503, 504) and attempt < 2:
-                            time.sleep(2 ** attempt)
-                            continue
-                        raise RuntimeError(f"OpenRouter request failed: {last_error}") from exc
-                    except (urllib.error.URLError, TimeoutError) as exc:
-                        last_error = str(exc)
-                        if attempt < 2:
-                            time.sleep(2 ** attempt)
-                            continue
-                        raise RuntimeError(f"Could not reach OpenRouter after retries: {last_error}") from exc
+                    response_data = None
+                    last_error = None
+                    for attempt in range(3):
+                        try:
+                            with urllib.request.urlopen(request, timeout=180) as api_response:
+                                response_data = json.loads(api_response.read().decode("utf-8"))
+                            break
+                        except urllib.error.HTTPError as exc:
+                            error_body = exc.read().decode("utf-8", errors="replace")
+                            last_error = f"HTTP {exc.code}: {error_body[:1200]}"
+                            if exc.code == 429:
+                                raise RuntimeError("OpenRouter free-model rate limit reached. Free requests are limited; wait for the limit to reset and try again. No paid model will be used.") from exc
+                            if exc.code in (401, 403):
+                                raise RuntimeError("OpenRouter authentication or permission failed. Check that OPENROUTER_API_KEY is correctly saved in Streamlit Secrets.") from exc
+                            if exc.code in (400, 404):
+                                raise RuntimeError(f"OpenRouter rejected the request or free router: {last_error}") from exc
+                            if exc.code in (500, 502, 503, 504) and attempt < 2:
+                                time.sleep(2 ** attempt)
+                                continue
+                            raise RuntimeError(f"OpenRouter request failed: {last_error}") from exc
+                        except (urllib.error.URLError, TimeoutError) as exc:
+                            last_error = str(exc)
+                            if attempt < 2:
+                                time.sleep(2 ** attempt)
+                                continue
+                            raise RuntimeError(f"Could not reach OpenRouter after retries: {last_error}") from exc
 
-                if response_data is None:
-                    raise RuntimeError(f"OpenRouter did not return a response. Last error: {last_error}")
+                    if response_data is None:
+                        raise RuntimeError(f"OpenRouter did not return a response. Last error: {last_error}")
 
-                choices = response_data.get("choices") or []
-                if not choices:
-                    raise RuntimeError(f"OpenRouter returned no answer: {json.dumps(response_data)[:1200]}")
-                answer = choices[0].get("message", {}).get("content", "")
-                if isinstance(answer, list):
-                    answer = "\\n".join(part.get("text", "") for part in answer if isinstance(part, dict))
-                if not answer or not str(answer).strip():
-                    raise RuntimeError("The selected free model returned an empty response. Please try again later.")
+                    choices = response_data.get("choices") or []
+                    if not choices:
+                        raise RuntimeError(f"OpenRouter returned no answer: {json.dumps(response_data)[:1200]}")
+                    answer = choices[0].get("message", {}).get("content", "")
+                    if isinstance(answer, list):
+                        answer = "\\n".join(part.get("text", "") for part in answer if isinstance(part, dict))
+                    if not answer or not str(answer).strip():
+                        raise RuntimeError("The selected free model returned an empty response. Please try again later.")
 
-                used_model = response_data.get("model", "openrouter/free")
-                chunks = []
-                status.update(label=f"Preliminary analysis generated ({used_model})", state="complete", expanded=False)
+                    used_model = response_data.get("model", "openrouter/free")
+                    chunks = []
+                    status.update(label=f"Preliminary analysis generated ({used_model})", state="complete", expanded=False)
 
-            st.session_state["lri_answer"] = str(answer)
-            st.session_state["lri_sources"] = chunks
-            st.session_state["lri_model"] = used_model
-            st.session_state["lri_proposition"] = proposition
-            st.session_state["lri_jurisdiction"] = effective_jurisdiction
-            st.session_state["lri_research_date"] = datetime.now().strftime("%d %B %Y")
-        except Exception as exc:
-            st.error("Preliminary AI analysis could not be generated. No simulated research or fabricated sources have been substituted.")
-            st.code(str(exc))
+                st.session_state["lri_answer"] = str(answer)
+                st.session_state["lri_sources"] = chunks
+                st.session_state["lri_model"] = used_model
+                st.session_state["lri_proposition"] = proposition
+                st.session_state["lri_jurisdiction"] = effective_jurisdiction
+                st.session_state["lri_research_date"] = datetime.now().strftime("%d %B %Y")
+            except Exception as exc:
+                st.error("Preliminary AI analysis could not be generated. No simulated research or fabricated sources have been substituted.")
+                st.code(str(exc))
 
 if "lri_answer" in st.session_state:
     answer=st.session_state["lri_answer"]
