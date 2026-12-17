@@ -127,7 +127,7 @@ with st.container():
 
 if run:
     api_key=st.secrets.get("GEMINI_API_KEY",os.getenv("GEMINI_API_KEY",""))
-    model=st.secrets.get("GEMINI_MODEL",os.getenv("GEMINI_MODEL","Gemini 2.0 Flash-Lite"))
+    model=st.secrets.get("GEMINI_MODEL",os.getenv("GEMINI_MODEL","gemini-3.5-flash-lite"))
     if not api_key:
         st.error("Research engine is not configured. Add GEMINI_API_KEY in Streamlit Secrets. No research has been generated.")
     else:
