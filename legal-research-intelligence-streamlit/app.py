@@ -38,12 +38,12 @@ footer{border-top:1px solid #e0e5eb;text-align:center;padding:20px;color:#8994a2
 @media(max-width:700px){.hero h1{font-size:34px}.panel{padding:18px}.block-container{padding-left:14px;padding-right:14px}}
 </style>""", unsafe_allow_html=True)
 
-st.markdown("""<div class='topline'><div class='brandmark'>⚖</div><div><div class='brandtitle'>LEGAL RESEARCH <span>INTELLIGENCE</span></div><div class='brandsub'>INDIAN LAW · SOURCE-LED RESEARCH</div></div></div>
-<div class='hero'><div class='eyebrow'>LEGAL RESEARCH WORKSPACE</div><h1>From legal proposition to<br><em>verified legal authorities.</em></h1><p>Research Indian statutes, judgments and remedies with a source-first AI workflow.</p></div>""", unsafe_allow_html=True)
+st.markdown("""<div class='topline'><div class='brandmark'>⚖</div><div><div class='brandtitle'>LEGAL RESEARCH <span>INTELLIGENCE</span></div><div class='brandsub'>INDIAN LAW · PRELIMINARY AI ANALYSIS</div></div></div>
+<div class='hero'><div class='eyebrow'>LEGAL RESEARCH WORKSPACE</div><h1>From legal proposition to<br><em>structured legal analysis.</em></h1><p>Prepare preliminary Indian-law analysis; independently verify every authority.</p></div>""", unsafe_allow_html=True)
 
-SYSTEM = """You are the research analyst for Legal Research Intelligence, a cautious Indian-law research assistant. You MUST use the live Google Search tool supplied to retrieve sources; do not answer from memory alone. Prioritise primary sources: Supreme Court of India, eSCR, official High Court domains, India Code, eGazette and government domains. Indian Kanoon may be used for discovery/fallback. Do not imply access to paid SCC Online or Manupatra. Never invent a case, citation, paragraph number, statute, URL, bench, judge, date or subsequent treatment. A judgment may be called verified only if retrieved source material supports its identity and proposition. Cite exact accessible source URLs. Mark unverified material clearly and do not present it as established fact. Search contrary authority as well as supporting authority. Distinguish ratio, obiter, party submissions and factual findings. Apply court hierarchy: Supreme Court binding throughout India; relevant High Court binds within its territorial jurisdiction subject to Supreme Court law; other High Courts are persuasive. Address amendments and transition dates; do not apply new criminal codes retrospectively. Distinguish BNS/BNSS/BSA from IPC/CrPC/Indian Evidence Act by relevant event dates. Never assume a breach creates criminal liability. Never claim exhaustive coverage or that a judgment remains good law unless subsequent treatment has actually been checked. State access limitations. This is legal research information, not legal advice."""
+SYSTEM = """You are Legal Research Intelligence, a cautious Indian-law research assistant. You do not have live web search or a connected legal database in this configuration. Never claim that you searched the web, retrieved a judgment, checked an official source, or verified a citation unless source material was actually provided in the conversation. Never invent a case, citation, paragraph number, statute, URL, bench, judge, date, quotation or subsequent treatment. Distinguish established legal principles from tentative analysis and identify all authorities that require manual verification. If you are unsure whether a case or statutory provision exists or is current, say so explicitly. Do not fabricate source URLs. Distinguish ratio, obiter, party submissions and factual findings. Explain the hierarchy of Indian courts carefully. Address amendments and transition dates; do not apply new criminal codes retrospectively. Distinguish BNS/BNSS/BSA from IPC/CrPC/Indian Evidence Act by relevant event dates. Never assume a breach creates criminal liability. Never claim exhaustive coverage or that a judgment remains good law unless subsequent treatment has actually been checked. State missing facts and access limitations. This is legal research information, not legal advice. Temperature is set low for consistency, but this does not guarantee accuracy."""
 
-PROMPT_TEMPLATE = """Conduct live-source Indian legal research. Research date: {date}.
+PROMPT_TEMPLATE = """Conduct preliminary Indian legal research using your model knowledge only. No live web search or legal database is available in this configuration. Do not claim that sources have been retrieved or verified. Clearly label case citations and statutory details requiring manual verification. Research date: {date}.
 LEGAL PROPOSITION: {proposition}
 JURISDICTION: {jurisdiction}
 PRECEDENT SCOPE: {scope}
@@ -52,9 +52,9 @@ RECENCY: {recency}
 Research independently and comprehensively:
 1. Identify main and connected legal issues; do not assume a field of law.
 2. Find applicable current and historical statutes, sections, rules, amendments, effective dates and transitional provisions.
-3. Search official court sources, eSCR, India Code, eGazette, government sources and accessible judgment repositories. Retrieve/read judgment text where possible.
+3. Identify the official primary sources that a researcher should consult, but do not claim to have accessed or retrieved them.
 4. Find supporting, contrary, distinguishable, landmark and controlling authorities. Search later treatment of important cases where possible.
-5. For every case give full name, citation, court, date, bench/judges only if verified, relevant paragraph numbers only if verified, facts, issue, ratio, reasoning, outcome, application, binding/persuasive status, subsequent treatment and actual judgment URL.
+5. For every potentially relevant case, provide details only when confident; otherwise label the entire reference UNVERIFIED CITATION - MANUAL VERIFICATION REQUIRED. Never invent a URL or pinpoint paragraph.
 6. Separate counsel submissions from judicial findings; ratio from obiter.
 7. Analyse remedies only where legally relevant: basis, conditions, against whom, forum, territorial jurisdiction, limitation, procedure, evidence, relief, defences and precedents. Do not mechanically list remedies.
 8. Explain missing facts that affect limitation or maintainability.
@@ -78,7 +78,7 @@ FORMAT THE REPORT IN MARKDOWN WITH THESE HEADINGS:
 ## 15. Conclusion
 ## 16. Research Sources
 
-Use markdown tables for case law with columns: S. No., Case Name, Citation, Court, Date, Relevant Paragraphs, Legal Principle, Relevance, Judgment Link. Make case names/URLs clickable. If a citation cannot be verified, label it exactly: UNVERIFIED CITATION - MANUAL VERIFICATION REQUIRED. If no directly relevant judgment is verified, say so explicitly. Include a clear source coverage note and never fill gaps with invented authorities."""
+Mark all case references as requiring independent verification because no source retrieval is connected. Use markdown tables for case law with columns: S. No., Case Name, Citation, Court, Date, Relevant Paragraphs, Legal Principle, Relevance, Judgment Link. Make case names/URLs clickable. If a citation cannot be verified, label it exactly: UNVERIFIED CITATION - MANUAL VERIFICATION REQUIRED. If no directly relevant judgment is verified, say so explicitly. Include a clear source coverage note and never fill gaps with invented authorities."""
 
 def make_docx(title, body):
     doc=Document(); sec=doc.sections[0]; sec.top_margin=Inches(.65); sec.bottom_margin=Inches(.65)
@@ -123,7 +123,7 @@ with st.container():
         scope=st.selectbox("Precedent coverage",["Selected jurisdiction + Supreme Court of India judgments","Only judgments of selected court","Selected court + relevant judgments from other High Courts","All relevant Indian judicial precedents"])
         recency=st.selectbox("Prioritise recent judgments",["Any date","Last 1 year","Last 3 years","Last 5 years"])
     run=st.button("⚖  RESEARCH THIS LEGAL PROPOSITION",type="primary",use_container_width=True,disabled=len(proposition.strip())<12 or (jurisdiction.startswith("Other") and not manual.strip()))
-    st.markdown('<div class="note">Research is sent to the configured Gemini service. Do not submit confidential client information unless your privacy and retention settings have been reviewed.</div></div>',unsafe_allow_html=True)
+    st.markdown('<div class="note">Your proposition is sent to Gemini. This version does not retrieve or verify legal sources. Do not submit confidential client information.</div></div>',unsafe_allow_html=True)
 
 if run:
     api_key=st.secrets.get("GEMINI_API_KEY",os.getenv("GEMINI_API_KEY",""))
@@ -135,21 +135,53 @@ if run:
         prompt=PROMPT_TEMPLATE.format(date=datetime.now().strftime('%Y-%m-%d'),proposition=proposition,jurisdiction=effective_jurisdiction,scope=scope,recency=recency)
         try:
             with st.status("Research engine is working",expanded=True) as status:
-                st.write("Identifying legal issues and generating targeted live searches…")
+                st.write("Identifying legal issues and preparing a preliminary analysis…")
                 client=genai.Client(api_key=api_key)
-                st.write("Retrieving web sources and analysing legal authorities…")
-                response=client.models.generate_content(model=model,contents=prompt,config=types.GenerateContentConfig(system_instruction=SYSTEM,temperature=0.15))
+                st.write("Generating analysis. Live web search and independent citation verification are not enabled…")
+                # Optional comma-separated fallback model IDs can be set in Streamlit Secrets:
+                # GEMINI_FALLBACK_MODELS = "model-id-1,model-id-2"
+                configured_fallbacks = st.secrets.get("GEMINI_FALLBACK_MODELS", os.getenv("GEMINI_FALLBACK_MODELS", ""))
+                candidate_models = [model] + [m.strip() for m in configured_fallbacks.split(",") if m.strip() and m.strip() != model]
+                response = None
+                last_error = None
+                used_model = None
+                for candidate_model in candidate_models:
+                    for attempt in range(3):
+                        try:
+                            response = client.models.generate_content(
+                                model=candidate_model,
+                                contents=prompt,
+                                config=types.GenerateContentConfig(system_instruction=SYSTEM, temperature=0)
+                            )
+                            used_model = candidate_model
+                            break
+                        except Exception as exc:
+                            last_error = exc
+                            error_text = str(exc).upper()
+                            # Quota/auth/model errors are not solved by rapid retries or blind model switching.
+                            if "429" in error_text or "RESOURCE_EXHAUSTED" in error_text:
+                                raise RuntimeError("Gemini quota/rate limit (429). Check the selected model's project quota and billing. No fallback retries were made for this quota error.") from exc
+                            if "401" in error_text or "403" in error_text or "UNAUTHENTICATED" in error_text or "PERMISSION_DENIED" in error_text:
+                                raise
+                            if "404" in error_text or "NOT_FOUND" in error_text:
+                                # A missing model ID is not a temporary overload; move to the next configured model.
+                                break
+                            if "503" in error_text or "UNAVAILABLE" in error_text or "502" in error_text or "500" in error_text:
+                                if attempt < 2:
+                                    time.sleep(2 ** attempt)
+                                    continue
+                                break
+                            raise
+                    if response is not None:
+                        break
+                if response is None:
+                    raise RuntimeError(f"All configured Gemini model attempts failed. Last error: {last_error}")
                 answer=response.text or ""
                 chunks=[]
-                try:
-                    gm=response.candidates[0].grounding_metadata
-                    for ch in (gm.grounding_chunks or []):
-                        web=ch.web
-                        if web and web.uri: chunks.append({"title":web.title or web.uri,"url":web.uri})
-                except Exception: pass
-                status.update(label="Research response received",state="complete",expanded=False)
+                status.update(label=f"Preliminary analysis generated ({used_model})",state="complete",expanded=False)
             st.session_state["lri_answer"]=answer
             st.session_state["lri_sources"]=chunks
+            st.session_state["lri_model"]=used_model
             st.session_state["lri_proposition"]=proposition
             st.session_state["lri_jurisdiction"]=effective_jurisdiction
             st.session_state["lri_research_date"]=datetime.now().strftime('%d %B %Y')
@@ -161,8 +193,8 @@ if "lri_answer" in st.session_state:
     answer=st.session_state["lri_answer"]
     st.markdown("---")
     st.markdown("<div class='eyebrow'>RESEARCH MEMORANDUM · {}</div><h2 class='resulthead'>Research findings</h2><div class='smallmuted'>{}</div>".format(st.session_state.get('lri_research_date',''),st.session_state.get('lri_jurisdiction','')),unsafe_allow_html=True)
-    st.markdown("<div class='coverage'><b>Source and verification note.</b> Search grounding provides live web discovery, not a guarantee of exhaustive case-law coverage, official-source authenticity, pinpoint paragraph accuracy or complete subsequent-treatment research. Open and verify the underlying judgment and statute before relying on them.</div>",unsafe_allow_html=True)
-    tab1,tab2,tab3=st.tabs(["Research memorandum","Grounding sources","Follow-up research"])
+    st.markdown("<div class='coverage'><b>Source and verification note.</b> This version does not perform live web search or retrieve legal documents. AI-generated case names, citations, statutory references and legal propositions are NOT independently verified. Check every authority against official judgments and legislation before relying on it.</div>",unsafe_allow_html=True)
+    tab1,tab2,tab3=st.tabs(["Research memorandum","Source verification","Follow-up research"])
     with tab1:
         st.markdown(answer)
         st.download_button("⬇ Download Word memorandum",data=make_docx("LEGAL RESEARCH MEMORANDUM",answer),file_name="legal-research-memorandum.docx",mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document")
@@ -171,7 +203,7 @@ if "lri_answer" in st.session_state:
         sources=st.session_state.get("lri_sources",[])
         if sources:
             for source in sources: st.markdown(f"- [{source['title']}]({source['url']})")
-        else: st.warning("No grounding URLs were returned in structured metadata. Treat the research as incomplete and verify sources manually.")
+        else: st.warning("No live sources were retrieved. This is preliminary AI analysis only. Verify all authorities using official court and legislation sources before relying on them.")
     with tab3:
         follow=st.text_input("Follow-up instruction",placeholder="Find contrary Supreme Court judgments from the last five years…")
         if st.button("Research follow-up",disabled=not follow.strip()):
@@ -179,6 +211,6 @@ if "lri_answer" in st.session_state:
             st.rerun()
 
 with st.expander("Legal research and accuracy limitations"):
-    st.write("This tool is a research aid, not legal advice. Google Search grounding is not a licensed legal database. It may miss relevant judgments, fail to retrieve full judgment text, or return secondary sources. Paid databases are not integrated. Case citations, paragraph references, statutory amendments, limitation periods, precedential status and subsequent treatment require independent verification. Do not use unverified authorities in pleadings or advice.")
+    st.write("This tool is a research aid, not legal advice. Live web search and legal database retrieval are not enabled in this version. The model may produce inaccurate or outdated case references and statutory information. No authority is independently verified by this app. Case citations, paragraph references, statutory amendments, limitation periods, precedential status and subsequent treatment require independent verification. Do not use unverified authorities in pleadings or advice.")
 
-st.markdown("<footer><b>LEGAL RESEARCH INTELLIGENCE</b><br>Research support, not legal advice. Always verify primary authorities and obtain professional review before relying on this research in proceedings.</footer>",unsafe_allow_html=True)
+st.markdown("<footer><b>LEGAL RESEARCH INTELLIGENCE</b><br>Preliminary AI research support, not legal advice. Independently verify every authority against primary sources before relying on it in proceedings.</footer>",unsafe_allow_html=True)
