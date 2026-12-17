@@ -138,7 +138,7 @@ if run:
                 st.write("Identifying legal issues and generating targeted live searches…")
                 client=genai.Client(api_key=api_key)
                 st.write("Retrieving web sources and analysing legal authorities…")
-                response=client.models.generate_content(model=model,contents=prompt,config=types.GenerateContentConfig(system_instruction=SYSTEM,tools=[types.Tool(google_search=types.GoogleSearch())],temperature=0.15))
+                response=client.models.generate_content(model=model,contents=prompt,config=types.GenerateContentConfig(system_instruction=SYSTEM,temperature=0.15))
                 answer=response.text or ""
                 chunks=[]
                 try:
