@@ -39,46 +39,70 @@ footer{border-top:1px solid #e0e5eb;text-align:center;padding:20px;color:#8994a2
 </style>""", unsafe_allow_html=True)
 
 st.markdown("""<div class='topline'><div class='brandmark'>⚖</div><div><div class='brandtitle'>LEGAL RESEARCH <span>INTELLIGENCE</span></div><div class='brandsub'>INDIAN LAW · PRELIMINARY AI ANALYSIS</div></div></div>
-<div class='hero'><div class='eyebrow'>LEGAL RESEARCH WORKSPACE</div><h1>From legal proposition to<br><em>structured legal analysis.</em></h1><p>Prepare preliminary Indian-law analysis; independently verify every authority.</p></div>""", unsafe_allow_html=True)
+<div class='hero'><div class='eyebrow'>LEGAL RESEARCH WORKSPACE</div><h1>From legal proposition to<br><em>structured legal analysis.</em></h1><p>Prepare cautious preliminary Indian-law analysis; verify all authorities independently.</p></div>""", unsafe_allow_html=True)
 
-SYSTEM = """You are Legal Research Intelligence, a cautious Indian-law research assistant. You do not have live web search or a connected legal database in this configuration. Never claim that you searched the web, retrieved a judgment, checked an official source, or verified a citation unless source material was actually provided in the conversation. Never invent a case, citation, paragraph number, statute, URL, bench, judge, date, quotation or subsequent treatment. Distinguish established legal principles from tentative analysis and identify all authorities that require manual verification. If you are unsure whether a case or statutory provision exists or is current, say so explicitly. Do not fabricate source URLs. Distinguish ratio, obiter, party submissions and factual findings. Explain the hierarchy of Indian courts carefully. Address amendments and transition dates; do not apply new criminal codes retrospectively. Distinguish BNS/BNSS/BSA from IPC/CrPC/Indian Evidence Act by relevant event dates. Never assume a breach creates criminal liability. Never claim exhaustive coverage or that a judgment remains good law unless subsequent treatment has actually been checked. State missing facts and access limitations. This is legal research information, not legal advice. Temperature is set low for consistency, but this does not guarantee accuracy."""
+SYSTEM = """You are Legal Research Intelligence, a cautious Indian-law research assistant. This version has NO live legal search, no connected legal database, and no retrieved source documents. You must never imply otherwise. Treat your model knowledge as potentially incomplete or outdated.
 
-PROMPT_TEMPLATE = """Conduct preliminary Indian legal research using your model knowledge only. No live web search or legal database is available in this configuration. Do not claim that sources have been retrieved or verified. Clearly label case citations and statutory details requiring manual verification. Research date: {date}.
+NON-NEGOTIABLE ACCURACY RULES:
+1. Never invent or guess a case name, citation, neutral citation, court, bench, judge, date, paragraph number, quotation, statute, section, amendment, commencement date, URL, or subsequent treatment.
+2. If you cannot confidently identify an authority, omit it or label it exactly: UNVERIFIED - DO NOT RELY WITHOUT PRIMARY-SOURCE CHECK. Do not create plausible-looking case tables to fill space.
+3. Never describe a citation, statute, paragraph, or proposition as verified/current/controlling/good law. No source has been retrieved in this version.
+4. Separate (a) legal rules you recall with reasonable confidence, (b) tentative analysis/inference, and (c) facts or authorities requiring research. Explicitly identify uncertainty.
+5. Do not give a fixed limitation period unless you can identify the precise statutory provision and explain its applicability, accrual, exclusions and relevant forum. Do not state that writ petitions have a universal one-year limitation.
+6. Do not confuse Industrial Disputes Act provisions on strikes/lockouts with retrenchment or domestic enquiry provisions. Check the subject matter of each section before describing it. Do not assume every employee is a 'workman'.
+7. Distinguish public employment, statutory employment, private employment, workmen/industrial disputes, managerial employees, probationers and fixed-term employees. Do not assume writ jurisdiction lies against every private employer.
+8. Do not assume natural justice is automatically excluded for fraud or misconduct; distinguish termination simpliciter from punitive/stigmatic dismissal and identify when an enquiry/hearing may be required.
+9. Distinguish BNS/BNSS/BSA from IPC/CrPC/Indian Evidence Act by relevant event date and applicable savings/transitional provisions. Do not assume an old Act remains current merely because it is familiar.
+10. Distinguish binding precedent from persuasive decisions and explain the hierarchy of Indian courts accurately. Do not claim exhaustive search or later-treatment checks.
+11. Distinguish ratio decidendi, obiter, submissions, factual findings and the relief actually granted. Do not infer a holding from a case title alone.
+12. Do not mechanically list remedies. Explain forum, maintainability, parties, territorial jurisdiction, limitation and relief only when supported; otherwise flag them for verification.
+13. Identify missing facts that could change the result. If the facts are insufficient, give conditional analysis rather than a definitive conclusion.
+14. Prefer a short, candid answer over fabricated detail. It is acceptable to say that no reliable authority can be identified from model knowledge alone.
+
+This is preliminary legal research information, not legal advice. Low temperature does not guarantee accuracy."""
+
+PROMPT_TEMPLATE = """Prepare a cautious PRELIMINARY Indian-law research memorandum using model knowledge only. This app has not searched the web, retrieved any judgment, opened any statute, or checked any legal database. Do not claim source verification. Research date: {date}.
+
 LEGAL PROPOSITION: {proposition}
 JURISDICTION: {jurisdiction}
-PRECEDENT SCOPE: {scope}
-RECENCY: {recency}
+PRECEDENT SCOPE REQUESTED: {scope}
+RECENCY PREFERENCE: {recency}
 
-Research independently and comprehensively:
-1. Identify main and connected legal issues; do not assume a field of law.
-2. Find applicable current and historical statutes, sections, rules, amendments, effective dates and transitional provisions.
-3. Identify the official primary sources that a researcher should consult, but do not claim to have accessed or retrieved them.
-4. Find supporting, contrary, distinguishable, landmark and controlling authorities. Search later treatment of important cases where possible.
-5. For every potentially relevant case, provide details only when confident; otherwise label the entire reference UNVERIFIED CITATION - MANUAL VERIFICATION REQUIRED. Never invent a URL or pinpoint paragraph.
-6. Separate counsel submissions from judicial findings; ratio from obiter.
-7. Analyse remedies only where legally relevant: basis, conditions, against whom, forum, territorial jurisdiction, limitation, procedure, evidence, relief, defences and precedents. Do not mechanically list remedies.
-8. Explain missing facts that affect limitation or maintainability.
+RESEARCH METHOD:
+A. First classify the legal relationship and legal regime. Identify facts needed to determine the applicable Act, forum and remedy.
+B. Frame precise legal issues and sub-issues. Do not assume the user's premise is correct.
+C. Analyse each statutory proposition cautiously. If section number, current text, amendment, commencement or applicability is uncertain, say so and identify the official source that must be checked. Do not invent an official URL.
+D. Discuss case law only where you can identify the authority with reasonable confidence. If you cannot confidently recall the exact citation and holding, omit the case or mark it UNVERIFIED - DO NOT RELY WITHOUT PRIMARY-SOURCE CHECK. Never invent paragraph numbers or links.
+E. For every case discussed, distinguish court hierarchy, material facts, issue, actual holding/ratio, obiter (if relevant), relief, and why it matters. Do not claim the case is still good law or has not been overruled unless subsequent treatment was actually checked (it was not).
+F. Actively identify arguments on both sides and factual/legal distinctions. Do not manufacture a contrary authority just to balance the report.
+G. Explain limitation and remedies only with a specific legal basis and caveats. Never state a universal one-year writ limitation.
+H. End with a research-to-do list identifying the exact official primary sources and factual documents a human researcher must obtain.
 
-FORMAT THE REPORT IN MARKDOWN WITH THESE HEADINGS:
+OUTPUT RULES:
+- Use plain, precise legal language. Avoid false certainty, verbosity and decorative case-law tables.
+- Use the phrase “model-knowledge lead; not independently verified” for any authority recalled from memory.
+- Clearly separate: (1) propositions with reasonable confidence from general legal knowledge, (2) tentative inferences, and (3) matters that cannot be concluded without source/fact verification.
+- If no case can be reliably identified, say “No case citation is being supplied because this version has not retrieved or verified judgments.”
+- Do not provide invented judgment links, pinpoint paragraphs, dates or neutral citations.
+
+FORMAT IN MARKDOWN:
 # LEGAL RESEARCH MEMORANDUM
-## 1. Legal Proposition
-## 2. Executive Summary (state maintainable / conditional / not maintainable on stated facts / needs facts)
-## 3. Issues for Determination
-## 4. Applicable Statutes and Legal Provisions (Act, section, text/summary, ingredients, obligation, consequences, amendment/effective status, official URL)
-## 5. Detailed Legal Analysis
-## 6. Relevant Case Law
-## 7. Supporting Judgments
-## 8. Contrary Judgments
-## 9. Distinguishable Judgments
-## 10. Landmark and Controlling Judgments
-## 11. Jurisdictional Analysis
-## 12. Available Legal Remedies
-## 13. Limitation and Procedural Requirements
-## 14. Practical Legal Strategy
-## 15. Conclusion
-## 16. Research Sources
+## 1. Research Scope and Source Limitations
+## 2. Legal Proposition and Short Answer
+## 3. Material Facts Assumed and Missing Facts
+## 4. Issues for Determination
+## 5. Applicable Legal Framework
+## 6. Analysis Issue by Issue
+## 7. Potentially Relevant Authorities (model-knowledge leads only; no verified citations)
+## 8. Arguments Supporting Each Side
+## 9. Jurisdiction, Forum and Maintainability
+## 10. Remedies and Limitation (only where a specific basis can be stated)
+## 11. Practical Research Checklist
+## 12. Provisional Conclusion
+## 13. Verification Status
 
-Mark all case references as requiring independent verification because no source retrieval is connected. Use markdown tables for case law with columns: S. No., Case Name, Citation, Court, Date, Relevant Paragraphs, Legal Principle, Relevance, Judgment Link. Make case names/URLs clickable. If a citation cannot be verified, label it exactly: UNVERIFIED CITATION - MANUAL VERIFICATION REQUIRED. If no directly relevant judgment is verified, say so explicitly. Include a clear source coverage note and never fill gaps with invented authorities."""
+In the Verification Status section, state prominently: “NO LIVE SOURCE RETRIEVAL OR INDEPENDENT CITATION VERIFICATION WAS PERFORMED.” List the exact matters requiring primary-source checking. Do not describe this memorandum as a completed or exhaustive legal research result."""
+
 
 def make_docx(title, body):
     doc=Document(); sec=doc.sections[0]; sec.top_margin=Inches(.65); sec.bottom_margin=Inches(.65)
@@ -123,7 +147,7 @@ with st.container():
         scope=st.selectbox("Precedent coverage",["Selected jurisdiction + Supreme Court of India judgments","Only judgments of selected court","Selected court + relevant judgments from other High Courts","All relevant Indian judicial precedents"])
         recency=st.selectbox("Prioritise recent judgments",["Any date","Last 1 year","Last 3 years","Last 5 years"])
     run=st.button("⚖  RESEARCH THIS LEGAL PROPOSITION",type="primary",use_container_width=True,disabled=len(proposition.strip())<12 or (jurisdiction.startswith("Other") and not manual.strip()))
-    st.markdown('<div class="note">Your proposition is sent to OpenRouter using its free-model router. This version uses OpenRouter free-model routing and does not retrieve or verify legal sources. Do not submit confidential client information.</div></div>',unsafe_allow_html=True)
+    st.markdown('<div class="note">Your proposition is sent to OpenRouter using its free-model router. No legal sources are retrieved or verified in this version. Do not submit confidential client information.</div></div>',unsafe_allow_html=True)
 
 if run:
     api_key = st.secrets.get("OPENROUTER_API_KEY", os.getenv("OPENROUTER_API_KEY", ""))
@@ -221,7 +245,7 @@ if "lri_answer" in st.session_state:
     answer=st.session_state["lri_answer"]
     st.markdown("---")
     st.markdown("<div class='eyebrow'>RESEARCH MEMORANDUM · {}</div><h2 class='resulthead'>Research findings</h2><div class='smallmuted'>{}</div>".format(st.session_state.get('lri_research_date',''),st.session_state.get('lri_jurisdiction','')),unsafe_allow_html=True)
-    st.markdown("<div class='coverage'><b>Source and verification note.</b> This version does not perform live web search or retrieve legal documents. AI-generated case names, citations, statutory references and legal propositions are NOT independently verified. Check every authority against official judgments and legislation before relying on it.</div>",unsafe_allow_html=True)
+    st.markdown("<div class='coverage'><b>PRELIMINARY / UNVERIFIED.</b> This version uses model knowledge only. It has not searched official portals, retrieved judgments, checked current legislation or independently verified citations. Treat every authority as a research lead, not a source you can cite in court.</div>",unsafe_allow_html=True)
     tab1,tab2,tab3=st.tabs(["Research memorandum","Source verification","Follow-up research"])
     with tab1:
         st.markdown(answer)
@@ -239,6 +263,6 @@ if "lri_answer" in st.session_state:
             st.rerun()
 
 with st.expander("Legal research and accuracy limitations"):
-    st.write("This tool is a research aid, not legal advice. Live web search and legal database retrieval are not enabled in this version. The selected free model may produce inaccurate or outdated case references and statutory information. No authority is independently verified by this app. Case citations, paragraph references, statutory amendments, limitation periods, precedential status and subsequent treatment require independent verification. Do not use unverified authorities in pleadings or advice.")
+    st.write("This tool is a preliminary research aid, not legal advice. No live web search, legal database retrieval, statute checking or citation verification is enabled. The selected free model may produce inaccurate or outdated information. Treat every case or statutory reference as an unverified research lead. Confirm the full judgment, exact paragraph, current statutory text, commencement, amendments, limitation and subsequent treatment from primary sources before relying on it. Do not use unverified authorities in pleadings or advice.")
 
 st.markdown("<footer><b>LEGAL RESEARCH INTELLIGENCE</b><br>Preliminary AI research support, not legal advice. Independently verify every authority against primary sources before relying on it in proceedings.</footer>",unsafe_allow_html=True)
