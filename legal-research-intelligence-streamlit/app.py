@@ -252,10 +252,17 @@ if "lri_answer" in st.session_state:
         st.download_button("⬇ Download Word memorandum",data=make_docx("LEGAL RESEARCH MEMORANDUM",answer),file_name="legal-research-memorandum.docx",mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document")
         st.download_button("⬇ Download PDF memorandum",data=make_pdf("LEGAL RESEARCH MEMORANDUM",answer),file_name="legal-research-memorandum.pdf",mime="application/pdf")
     with tab2:
-        sources=st.session_state.get("lri_sources",[])
+        st.warning("No legal documents have been fetched into this memorandum. The official links below are research starting points only; opening a portal does not mean a case or citation has been verified by this app.")
+        st.markdown("### Official Indian primary-source portals")
+        st.markdown("- **[India Code — Central and State legislation](https://www.indiacode.nic.in/)**\n  Search the exact Act title and section. Check the current text, amendments, commencement and applicable rules.")
+        st.markdown("- **[Supreme Court of India — Judgments](https://scr.sci.gov.in/scrsearch/)**\n  Search the case name or citation and open the full judgment. Confirm the bench, date, holding and relevant paragraphs.")
+        st.markdown("- **[eCourts — Judgments](https://judgments.ecourts.gov.in/)**\n  Use the relevant High Court/court filters and inspect the full judgment, not only the search result or headnote.")
+        st.markdown("- **[e-Gazette of India](https://egazette.gov.in/)**\n  Check notifications, commencement dates, rules and amendments where relevant.")
         if sources:
+            st.markdown("### Sources recorded for this research")
             for source in sources: st.markdown(f"- [{source['title']}]({source['url']})")
-        else: st.warning("No live sources were retrieved. This is preliminary AI analysis only. Verify all authorities using official court and legislation sources before relying on them.")
+        else:
+            st.info("This version does not automatically search these portals or retrieve their documents. After opening a portal, independently locate and read the primary source. Compare the exact statutory wording or judgment text with every proposition in the memorandum before relying on it.")
     with tab3:
         follow=st.text_input("Follow-up instruction",placeholder="Find contrary Supreme Court judgments from the last five years…")
         if st.button("Research follow-up",disabled=not follow.strip()):
@@ -263,6 +270,6 @@ if "lri_answer" in st.session_state:
             st.rerun()
 
 with st.expander("Legal research and accuracy limitations"):
-    st.write("This tool is a preliminary research aid, not legal advice. No live web search, legal database retrieval, statute checking or citation verification is enabled. The selected free model may produce inaccurate or outdated information. Treat every case or statutory reference as an unverified research lead. Confirm the full judgment, exact paragraph, current statutory text, commencement, amendments, limitation and subsequent treatment from primary sources before relying on it. Do not use unverified authorities in pleadings or advice.")
+    st.write("This tool is a preliminary research aid, not legal advice. The official-source panel provides manual research links only; automatic web search, legal database retrieval, statute checking and citation verification are not enabled. The selected free model may produce inaccurate or outdated information. Treat every case or statutory reference as an unverified research lead. Confirm the full judgment, exact paragraph, current statutory text, commencement, amendments, limitation and subsequent treatment from primary sources before relying on it. Do not use unverified authorities in pleadings or advice.")
 
 st.markdown("<footer><b>LEGAL RESEARCH INTELLIGENCE</b><br>Preliminary AI research support, not legal advice. Independently verify every authority against primary sources before relying on it in proceedings.</footer>",unsafe_allow_html=True)
