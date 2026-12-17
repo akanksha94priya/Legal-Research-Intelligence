@@ -258,11 +258,7 @@ if "lri_answer" in st.session_state:
         st.markdown("- **[Supreme Court of India — Judgments](https://scr.sci.gov.in/scrsearch/)**\n  Search the case name or citation and open the full judgment. Confirm the bench, date, holding and relevant paragraphs.")
         st.markdown("- **[eCourts — Judgments](https://judgments.ecourts.gov.in/)**\n  Use the relevant High Court/court filters and inspect the full judgment, not only the search result or headnote.")
         st.markdown("- **[e-Gazette of India](https://egazette.gov.in/)**\n  Check notifications, commencement dates, rules and amendments where relevant.")
-        if sources:
-            st.markdown("### Sources recorded for this research")
-            for source in sources: st.markdown(f"- [{source['title']}]({source['url']})")
-        else:
-            st.info("This version does not automatically search these portals or retrieve their documents. After opening a portal, independently locate and read the primary source. Compare the exact statutory wording or judgment text with every proposition in the memorandum before relying on it.")
+        st.info("This version does not automatically search these portals or retrieve their documents. After opening a portal, independently locate and read the primary source. Compare the exact statutory wording or judgment text with every proposition in the memorandum before relying on it.")
     with tab3:
         follow=st.text_input("Follow-up instruction",placeholder="Find contrary Supreme Court judgments from the last five years…")
         if st.button("Research follow-up",disabled=not follow.strip()):
